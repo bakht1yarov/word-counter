@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Counter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;1,300&family=Spectral+SC:wght@400;600&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#fffef9;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Spectral',serif;padding:24px}
+  .container{width:min(720px,100%)}
+  .header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:20px}
+  h1{font-family:'Spectral SC',serif;font-size:1.5rem;color:#1a1a1a;letter-spacing:.5px}
+  .live-badge{font-size:.7rem;color:#22c55e;border:1px solid #bbf7d0;padding:3px 10px;border-radius:100px;font-family:sans-serif;background:#f0fdf4}
+  .textarea-wrap{position:relative;margin-bottom:20px}
+  textarea{width:100%;min-height:260px;border:1.5px solid #e0ddd4;border-radius:12px;padding:24px 28px;font-family:'Spectral',serif;font-size:1.05rem;color:#1a1a1a;outline:none;resize:vertical;line-height:1.8;background:#fffef9;transition:.2s}
+  textarea:focus{border-color:#6b7280}
+  .placeholder-hint{position:absolute;top:24px;left:28px;color:#c4bfb0;font-size:1.05rem;font-style:italic;pointer-events:none;display:none}
+  textarea:placeholder-shown~.placeholder-hint{display:block}
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+  @media(max-width:500px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:#fff;border:1px solid #e8e4db;border-radius:12px;padding:16px;text-align:center;transition:.3s}
+  .stat:hover{border-color:#6b7280;transform:translateY(-2px)}
+  .stat-num{font-family:'Spectral SC',serif;font-size:2rem;color:#1a1a1a;line-height:1}
+  .stat-label{font-size:.72rem;color:#9ca3af;text-transform:uppercase;letter-spacing:1px;margin-top:6px;font-family:sans-serif}
+  .extras{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .extra-card{background:#fff;border:1px solid #e8e4db;border-radius:12px;padding:16px}
+  .extra-title{font-family:'Spectral SC',serif;font-size:.78rem;color:#6b7280;margin-bottom:10px;letter-spacing:.5px}
+  .density-bar{height:6px;background:#f0ece4;border-radius:100px;margin-bottom:6px;overflow:hidden}
+  .density-fill{height:100%;background:#6b7280;border-radius:100px;transition:.5s}
+  .density-row{display:flex;justify-content:space-between;font-size:.75rem;color:#9ca3af;margin-bottom:4px}
+  .density-word{color:#1a1a1a;font-size:.78rem;font-weight:600}
+  .read-time{font-family:'Spectral SC',serif;font-size:2.4rem;color:#1a1a1a}
+  .read-sub{font-size:.75rem;color:#9ca3af;margin-top:4px;font-family:sans-serif}
+  .bottom-row{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+  .goal{font-size:.8rem;color:#9ca3af;font-family:sans-serif}
+  .goal input{width:70px;border:1px solid #e0ddd4;border-radius:6px;padding:4px 8px;font-family:sans-serif;font-size:.8rem;text-align:center;outline:none;color:#1a1a1a}
+  .clear-btn{background:none;border:1px solid #e0ddd4;border-radius:8px;color:#9ca3af;font-family:'Spectral',serif;font-size:.85rem;padding:8px 16px;cursor:pointer;transition:.2s}
+  .clear-btn:hover{border-color:#6b7280;color:#1a1a1a}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Word Counter</h1>
+    <div class="live-badge">● Live</div>
+  </div>
+  <div class="textarea-wrap">
+    <textarea id="txt" placeholder=" " oninput="analyze()"></textarea>
+  </div>
+  <div class="stats-grid">
+    <div class="stat"><div class="stat-num" id="words">0</div><div class="stat-label">Words</div></div>
+    <div class="stat"><div class="stat-num" id="chars">0</div><div class="stat-label">Characters</div></div>
+    <div class="stat"><div class="stat-num" id="sentences">0</div><div class="stat-label">Sentences</div></div>
+    <div class="stat"><div class="stat-num" id="paragraphs">0</div><div class="stat-label">Paragraphs</div></div>
+  </div>
+  <div class="extras">
+    <div class="extra-card">
+      <div class="extra-title">Reading Time</div>
+      <div class="read-time" id="readTime">0:00</div>
+      <div class="read-sub">at 200 words/min</div>
+    </div>
+    <div class="extra-card">
+      <div class="extra-title">Top Words</div>
+      <div id="topWords"><div style="color:#c4bfb0;font-size:.8rem;font-style:italic">Start typing...</div></div>
+    </div>
+  </div>
+  <div class="bottom-row">
+    <div class="goal">Word goal: <input type="number" id="goal" value="500" min="1" oninput="analyze()"> <span id="goalPct" style="color:#6b7280"></span></div>
+    <button class="clear-btn" onclick="document.getElementById('txt').value='';analyze()">Clear</button>
+  </div>
+</div>
+<script>
+function analyze(){
+  const txt=document.getElementById('txt').value;
+  const words=txt.trim().split(/\s+/).filter(Boolean);
+  const wc=words.length;
+  document.getElementById('words').textContent=wc;
+  document.getElementById('chars').textContent=txt.length;
+  document.getElementById('sentences').textContent=(txt.match(/[.!?]+/g)||[]).length||0;
+  document.getElementById('paragraphs').textContent=txt.split(/\n\s*\n/).filter(Boolean).length||0;
+  const mins=wc/200;const m=Math.floor(mins),s=Math.round((mins-m)*60);
+  document.getElementById('readTime').textContent=`${m}:${String(s).padStart(2,'0')}`;
+  const freq={};words.forEach(w=>{const k=w.toLowerCase().replace(/[^a-z]/g,'');if(k.length>3)freq[k]=(freq[k]||0)+1});
+  const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  document.getElementById('topWords').innerHTML=top.length?top.map(([w,c])=>`<div class="density-row"><span class="density-word">${w}</span><span>${c}×</span></div><div class="density-bar"><div class="density-fill" style="width:${c/top[0][1]*100}%"></div></div>`).join(''):'<div style="color:#c4bfb0;font-size:.8rem;font-style:italic">Not enough text</div>';
+  const goal=parseInt(document.getElementById('goal').value)||500;
+  const pct=Math.min(100,Math.round(wc/goal*100));
+  document.getElementById('goalPct').textContent=`${pct}%`;
+}
+</script>
+</body>
+</html>
